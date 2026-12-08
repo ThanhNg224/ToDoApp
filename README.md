@@ -4,8 +4,8 @@ A Flutter task tracker with a live Cloud Firestore task list and a dashboard for
 
 ## What it does
 
-- Add tasks with a category and priority, search the list, sort by priority, mark tasks complete, and remove entries.
-- Follow Firestore updates in the task list and view category and completion breakdowns in the dashboard.
+- Add or edit tasks with a category and priority. Search and filter by status, sort by priority, mark tasks complete, and confirm before deleting.
+- Follow Firestore updates in the task list and view category and completion totals in Overview. A failed save keeps your form values so you can retry; leaving a changed draft asks before discarding.
 - Exercise the Firebase Messaging and local-notification integration in a configured test project. The demo does not include a verified due-date reminder flow.
 
 ## Run locally

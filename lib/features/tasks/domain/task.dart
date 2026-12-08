@@ -14,6 +14,8 @@ class Task {
   final String priority;
 }
 
+enum TaskFilter { all, active, completed }
+
 class TaskDraft {
   TaskDraft({
     required String title,

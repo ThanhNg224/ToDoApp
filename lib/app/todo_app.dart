@@ -30,7 +30,15 @@ class _TodoAppState extends State<TodoApp> {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'ToDo App',
-      theme: ThemeData(primarySwatch: Colors.blue),
+      theme: ThemeData(
+        useMaterial3: true,
+        colorSchemeSeed: const Color(0xff00695c),
+      ),
+      darkTheme: ThemeData(
+        useMaterial3: true,
+        colorSchemeSeed: const Color(0xff00695c),
+        brightness: Brightness.dark,
+      ),
       home: Scaffold(
         body: IndexedStack(
           index: _tab,
@@ -40,18 +48,21 @@ class _TodoAppState extends State<TodoApp> {
             const SettingsPage(),
           ],
         ),
-        bottomNavigationBar: BottomNavigationBar(
-          currentIndex: _tab,
-          onTap: (index) => setState(() => _tab = index),
-          items: const [
-            BottomNavigationBarItem(icon: Icon(Icons.home), label: 'Home'),
-            BottomNavigationBarItem(
-              icon: Icon(Icons.dashboard),
-              label: 'Dashboard',
+        bottomNavigationBar: NavigationBar(
+          selectedIndex: _tab,
+          onDestinationSelected: (index) => setState(() => _tab = index),
+          destinations: const [
+            NavigationDestination(
+              icon: Icon(Icons.checklist_rounded),
+              label: 'Tasks',
             ),
-            BottomNavigationBarItem(
-              icon: Icon(Icons.settings),
-              label: 'Setting',
+            NavigationDestination(
+              icon: Icon(Icons.insights_outlined),
+              label: 'Overview',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.info_outline_rounded),
+              label: 'About',
             ),
           ],
         ),
