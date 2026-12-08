@@ -2,6 +2,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:logger/logger.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../services/notification_service.dart';
+import '../services/task_store.dart';
 
 class FirebaseApi {
   final FirebaseMessaging _firebaseMessaging = FirebaseMessaging.instance;
@@ -61,10 +62,11 @@ Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
     body: message.notification?.body ?? 'No Body',
   );
 }
-class FirestoreService {
+class FirestoreService implements TaskStore {
   final FirebaseFirestore _db = FirebaseFirestore.instance;
 
   // Add a new task
+  @override
   Future<void> addTask(String title, String category, bool isCompleted, String priority) async {
     await _db.collection('tasks').add({
       'title': title,
@@ -75,6 +77,7 @@ class FirestoreService {
   }
 
   // Update a task
+  @override
   Future<void> updateTask(String docId, bool isCompleted) async {
     await _db.collection('tasks').doc(docId).update({
       'isCompleted': isCompleted,
@@ -82,11 +85,13 @@ class FirestoreService {
   }
 
   // Delete a task
+  @override
   Future<void> deleteTask(String docId) async {
     await _db.collection('tasks').doc(docId).delete();
   }
 
   // Stream all tasks
+  @override
   Stream<List<Map<String, dynamic>>> getTasksStream() {
     return _db.collection('tasks').snapshots().map((snapshot) {
       return snapshot.docs.map((doc) {

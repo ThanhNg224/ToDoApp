@@ -1,29 +1,21 @@
 import 'package:flutter/material.dart';
 import '../api/firebase_api.dart';
 import '../models/task.dart';
+import '../services/task_store.dart';
 
 class HomePage extends StatefulWidget {
-  const HomePage({super.key});
+  const HomePage({super.key, this.taskStore});
+
+  final TaskStore? taskStore;
 
   @override
   State<HomePage> createState() => _HomePageState();
 }
 
 class _HomePageState extends State<HomePage> {
-  final FirestoreService _firestoreService = FirestoreService();
-
-  // Category & Priority options
-  final List<String> _categoryOptions = [
-    'Chores',
-    'Work',
-    'Entertainment',
-    'Leisure',
-    'Health',
-    'Social',
-    'Travel',
-    'Misc',
-  ];
-  final List<String> _priorityOptions = ['High', 'Medium', 'Low'];
+  late final TaskStore _taskStore = widget.taskStore ?? FirestoreService();
+  late final Stream<List<Map<String, dynamic>>> _tasks =
+      _taskStore.getTasksStream();
 
   // Priority numeric order for sorting
   final Map<String, int> priorityOrder = {
@@ -33,10 +25,7 @@ class _HomePageState extends State<HomePage> {
   };
 
   // Controllers & selection states
-  final TextEditingController _taskController = TextEditingController();
   final TextEditingController _searchController = TextEditingController();
-  String? _selectedCategory;
-  String? _selectedPriority;
   String _searchQuery = '';
 
   // Whether we're sorting by priority
@@ -44,7 +33,6 @@ class _HomePageState extends State<HomePage> {
 
   @override
   void dispose() {
-    _taskController.dispose();
     _searchController.dispose();
     super.dispose();
   }
@@ -61,111 +49,22 @@ class _HomePageState extends State<HomePage> {
     setState(() => _searchQuery = query);
   }
 
-  // Show dialog to add a new task
   void _showAddTaskDialog(BuildContext context) {
-    _taskController.clear();
-    _selectedCategory = null;
-    _selectedPriority = null;
-
-    showDialog(
+    showDialog<void>(
       context: context,
-      builder: (BuildContext dialogContext) {
-        return StatefulBuilder(
-          builder: (dialogContext, setStateDialog) {
-            return AlertDialog(
-              title: const Text('Add New Task'),
-              content: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    TextField(
-                      controller: _taskController,
-                      decoration: const InputDecoration(
-                        hintText: 'Enter task name',
-                        labelText: 'Task Name',
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    // Category Dropdown
-                    DropdownButtonFormField<String>(
-                      value: _selectedCategory,
-                      hint: const Text('Select a category'),
-                      items: _categoryOptions.map((String cat) {
-                        return DropdownMenuItem<String>(
-                          value: cat,
-                          child: Text(cat),
-                        );
-                      }).toList(),
-                      onChanged: (newValue) {
-                        setStateDialog(() => _selectedCategory = newValue);
-                      },
-                      decoration: const InputDecoration(
-                        labelText: 'Category',
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    // Priority Dropdown
-                    DropdownButtonFormField<String>(
-                      value: _selectedPriority,
-                      hint: const Text('Select priority'),
-                      items: _priorityOptions.map((String p) {
-                        return DropdownMenuItem<String>(
-                          value: p,
-                          child: Text(p),
-                        );
-                      }).toList(),
-                      onChanged: (newValue) {
-                        setStateDialog(() => _selectedPriority = newValue);
-                      },
-                      decoration: const InputDecoration(
-                        labelText: 'Priority',
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.of(dialogContext).pop(),
-                  child: const Text('Cancel'),
-                ),
-                TextButton(
-                  onPressed: () async {
-                    final title = _taskController.text.trim();
-                    final category = _selectedCategory ?? 'Misc';
-                    final priority = _selectedPriority ?? 'Low';
-
-                    if (title.isNotEmpty) {
-                      // Firestore: addTask(title, category, false, priority)
-                      await _firestoreService.addTask(
-                        title,
-                        category,
-                        false,
-                        priority,
-                      );
-                    }
-                    if (dialogContext.mounted) {
-                      Navigator.of(dialogContext).pop();
-                    }
-                  },
-                  child: const Text('Add'),
-                ),
-              ],
-            );
-          },
-        );
-      },
+      barrierDismissible: false,
+      builder: (context) => _AddTaskDialog(taskStore: _taskStore),
     );
   }
 
   // Toggle completion status
   Future<void> _toggleComplete(Task task, bool? value) async {
-    await _firestoreService.updateTask(task.id, value ?? false);
+    await _taskStore.updateTask(task.id, value ?? false);
   }
 
   // Delete a task
   Future<void> _deleteTask(Task task) async {
-    await _firestoreService.deleteTask(task.id);
+    await _taskStore.deleteTask(task.id);
   }
 
   // Get card color based on priority
@@ -229,10 +128,13 @@ class _HomePageState extends State<HomePage> {
 
       // Real-time stream of tasks from Firestore
       body: StreamBuilder<List<Map<String, dynamic>>>(
-        stream: _firestoreService.getTasksStream(),
+        stream: _tasks,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator());
+          }
+          if (snapshot.hasError) {
+            return const Center(child: Text('Could not load tasks.'));
           }
           if (!snapshot.hasData || snapshot.data!.isEmpty) {
             return const Center(
@@ -316,6 +218,135 @@ class _HomePageState extends State<HomePage> {
           );
         },
       ),
+    );
+  }
+}
+
+class _AddTaskDialog extends StatefulWidget {
+  const _AddTaskDialog({required this.taskStore});
+
+  final TaskStore taskStore;
+
+  @override
+  State<_AddTaskDialog> createState() => _AddTaskDialogState();
+}
+
+class _AddTaskDialogState extends State<_AddTaskDialog> {
+  static const categories = [
+    'Chores',
+    'Work',
+    'Entertainment',
+    'Leisure',
+    'Health',
+    'Social',
+    'Travel',
+    'Misc',
+  ];
+  static const priorities = ['High', 'Medium', 'Low'];
+
+  final _formKey = GlobalKey<FormState>();
+  final _title = TextEditingController();
+  String? _category;
+  String? _priority;
+  bool _saving = false;
+  String? _error;
+
+  Future<void> _submit() async {
+    if (_saving || !_formKey.currentState!.validate()) return;
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    try {
+      await widget.taskStore.addTask(
+        _title.text.trim(),
+        _category ?? 'Misc',
+        false,
+        _priority ?? 'Low',
+      );
+      if (!mounted) return;
+      if (ModalRoute.of(context)?.isCurrent == true) Navigator.of(context).pop();
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _saving = false;
+        _error = 'Could not save the task. Try again.';
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _title.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Add New Task'),
+      content: SingleChildScrollView(
+        child: Form(
+          key: _formKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextFormField(
+                controller: _title,
+                enabled: !_saving,
+                decoration: const InputDecoration(labelText: 'Task Name'),
+                validator: (value) => (value ?? '').trim().isEmpty
+                    ? 'Enter a task name.'
+                    : null,
+              ),
+              DropdownButtonFormField<String>(
+                value: _category,
+                items: categories
+                    .map((value) => DropdownMenuItem(
+                          value: value,
+                          child: Text(value),
+                        ))
+                    .toList(),
+                onChanged: _saving
+                    ? null
+                    : (value) => setState(() => _category = value),
+                decoration: const InputDecoration(labelText: 'Category'),
+              ),
+              DropdownButtonFormField<String>(
+                value: _priority,
+                items: priorities
+                    .map((value) => DropdownMenuItem(
+                          value: value,
+                          child: Text(value),
+                        ))
+                    .toList(),
+                onChanged: _saving
+                    ? null
+                    : (value) => setState(() => _priority = value),
+                decoration: const InputDecoration(labelText: 'Priority'),
+              ),
+              if (_error != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: Text(
+                    _error!,
+                    style: TextStyle(color: Theme.of(context).colorScheme.error),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: _saving ? null : () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        TextButton(
+          onPressed: _saving ? null : _submit,
+          child: Text(_saving ? 'Saving…' : 'Add'),
+        ),
+      ],
     );
   }
 }
