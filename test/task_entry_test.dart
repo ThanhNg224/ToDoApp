@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:app/app/todo_app.dart';
 import 'package:app/features/tasks/domain/task.dart';
 import 'package:app/features/tasks/domain/task_repository.dart';
+import 'package:app/features/tasks/presentation/task_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -84,6 +85,25 @@ Future<void> tapEditorSave(WidgetTester tester, String text) async {
 }
 
 void main() {
+  test('retry replaces a failed stream and accepts fresh data', () async {
+    final repository = FakeTasks();
+    final controller = TaskController(repository);
+    addTearDown(() async {
+      controller.dispose();
+      await repository.feed.close();
+    });
+    repository.feed.addError(StateError('offline'));
+    await Future<void>.delayed(Duration.zero);
+    expect(controller.status, TaskListStatus.failed);
+    expect(repository.feed.hasListener, isFalse);
+    await controller.refresh();
+    expect(repository.reads, 2);
+    repository.feed.add([example]);
+    await Future<void>.delayed(Duration.zero);
+    expect(controller.status, TaskListStatus.ready);
+    expect(controller.tasks.single.id, example.id);
+  });
+
   testWidgets(
     'failed save preserves title, category and priority through retry',
     (tester) async {
@@ -217,9 +237,11 @@ void main() {
       repository.feed.addError(StateError('offline'));
       await tester.pumpAndSettle();
       expect(find.text('Could not load tasks.'), findsOneWidget);
-      await tester.tap(find.text('Try again'));
+      final retry = find.widgetWithText(FilledButton, 'Try again');
+      await tester.ensureVisible(retry);
+      await tester.tap(retry);
       await tester.pump();
-      await tester.pump();
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
       expect(repository.reads, 2);
       repository.feed.add([example]);
       await tester.pumpAndSettle();

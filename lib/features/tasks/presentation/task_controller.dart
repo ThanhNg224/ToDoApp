@@ -50,12 +50,16 @@ class TaskController extends ChangeNotifier {
     try {
       if (previous != null) await previous.cancel();
       if (!_isCurrent(epoch)) return;
-      _subscription = _repository.watchTasks().listen((tasks) {
-        if (!_isCurrent(epoch)) return;
-        _tasks = List.unmodifiable(tasks);
-        _status = TaskListStatus.ready;
-        notifyListeners();
-      }, onError: (Object _, StackTrace __) => _readFailed(epoch));
+      _subscription = _repository.watchTasks().listen(
+        (tasks) {
+          if (!_isCurrent(epoch)) return;
+          _tasks = List.unmodifiable(tasks);
+          _status = TaskListStatus.ready;
+          notifyListeners();
+        },
+        onError: (Object _, StackTrace __) => _readFailed(epoch),
+        cancelOnError: true,
+      );
     } catch (_) {
       _readFailed(epoch);
     }
@@ -65,6 +69,7 @@ class TaskController extends ChangeNotifier {
 
   void _readFailed(int epoch) {
     if (!_isCurrent(epoch)) return;
+    _subscription = null;
     _status = TaskListStatus.failed;
     notifyListeners();
   }
