@@ -10,6 +10,10 @@ A **Flutter-based task management app** with **Firebase integration** designed t
 - **Data Visualization**: Gain insights into your productivity with a **dashboard**.
 - **Future Enhancements**: Plans to add **dark mode**, **theme customization**, and **security settings**.
 
+## Run locally
+
+Install Flutter 3.29.0 (Dart 3.7) and restore dependencies with `flutter pub get --enforce-lockfile`. Run `flutter test` for the Firebase-independent model tests. For live Firestore or messaging tests, configure your own Firebase test project and matching Android/iOS app before running `flutter run`; the model tests do not contact Firebase.
+
 ## Screenshots
 <div align="center">
   <img src="https://github.com/user-attachments/assets/6f5256ee-187a-47b3-812a-d9917bbdf05f" alt="App Screenshot 1" />

@@ -1,4 +1,3 @@
-// lib/models/task_model.dart
 class Task {
   final String id;
   final String title;
@@ -14,12 +13,18 @@ class Task {
   });
 
   factory Task.fromMap(Map<String, dynamic> data) {
+    String readString(String key, String fallback) {
+      final value = data[key];
+      return value is String ? value : fallback;
+    }
+
+    final completed = data['isCompleted'];
     return Task(
-      id: data['id'] ?? '',
-      title: data['title'] ?? '',
-      category: data['category'] ?? 'Misc',
-      isCompleted: data['isCompleted'] ?? false,
-      priority: data['priority'] ?? 'Low',
+      id: readString('id', ''),
+      title: readString('title', ''),
+      category: readString('category', 'Misc'),
+      isCompleted: completed is bool && completed,
+      priority: readString('priority', 'Low'),
     );
   }
 }
