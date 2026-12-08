@@ -81,4 +81,34 @@ void main() {
     expect(summary.completed, 1);
     expect(summary.remaining, 4);
   });
+
+  test(
+    'editing details does not overwrite completion or document identity',
+    () {
+      expect(
+        encodeTaskDetails(
+          TaskDraft(title: 'Write', category: 'Work', priority: 'High'),
+        ),
+        {'title': 'Write', 'category': 'Work', 'priority': 'High'},
+      );
+    },
+  );
+
+  test('status filters work with search and leave the input untouched', () {
+    final tasks = [
+      task('one', 'Read', 'Work', 'High'),
+      task('two', 'Circulate', 'Work', 'Low', completed: true),
+      task('three', 'Send', 'Other', 'Medium', completed: true),
+    ];
+    expect(
+      selectTasks(
+        tasks,
+        query: '  WORK ',
+        filter: TaskFilter.completed,
+      ).single.id,
+      'two',
+    );
+    expect(selectTasks(tasks, filter: TaskFilter.active).single.id, 'one');
+    expect(tasks.length, 3);
+  });
 }

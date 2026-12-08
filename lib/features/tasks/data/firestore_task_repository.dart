@@ -25,6 +25,10 @@ class FirestoreTaskRepository implements TaskRepository {
   }
 
   @override
+  Future<void> updateDetails(String id, TaskDraft draft) =>
+      _tasks.doc(id).update(encodeTaskDetails(draft));
+
+  @override
   Future<void> setCompleted(String id, bool completed) =>
       _tasks.doc(id).update({'isCompleted': completed});
 

@@ -17,9 +17,13 @@ Task decodeTaskDocument(String id, Map<String, dynamic> data) {
   );
 }
 
-Map<String, Object> encodeTaskDraft(TaskDraft draft) => {
+Map<String, Object> encodeTaskDetails(TaskDraft draft) => {
   'title': draft.title,
   'category': draft.category,
-  'isCompleted': false,
   'priority': draft.priority,
+};
+
+Map<String, Object> encodeTaskDraft(TaskDraft draft) => {
+  ...encodeTaskDetails(draft),
+  'isCompleted': false,
 };

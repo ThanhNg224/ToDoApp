@@ -4,9 +4,16 @@ List<Task> selectTasks(
   Iterable<Task> tasks, {
   String query = '',
   bool sortByPriority = false,
+  TaskFilter filter = TaskFilter.all,
 }) {
   final search = query.trim().toLowerCase();
   final selected = tasks.where((task) {
+    final matchesStatus = switch (filter) {
+      TaskFilter.all => true,
+      TaskFilter.active => !task.isCompleted,
+      TaskFilter.completed => task.isCompleted,
+    };
+    if (!matchesStatus) return false;
     return task.title.toLowerCase().contains(search) ||
         task.category.toLowerCase().contains(search);
   });

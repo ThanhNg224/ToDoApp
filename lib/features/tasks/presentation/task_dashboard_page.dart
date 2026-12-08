@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:pie_chart/pie_chart.dart';
 
 import 'task_controller.dart';
+import 'widgets/task_notice.dart';
 
 class TaskDashboardPage extends StatelessWidget {
   const TaskDashboardPage({super.key, required this.controller});
@@ -13,84 +13,109 @@ class TaskDashboardPage extends StatelessWidget {
     return ListenableBuilder(
       listenable: controller,
       builder: (context, _) {
-        if (controller.status == TaskListStatus.loading) {
-          return const Scaffold(
-            body: Center(child: CircularProgressIndicator()),
-          );
-        }
-        if (controller.status == TaskListStatus.failed) {
-          return const Scaffold(
-            body: Center(child: Text('Could not load tasks.')),
-          );
-        }
+        final theme = Theme.of(context);
         final summary = controller.summary;
-        if (summary.total == 0) {
-          return const Scaffold(
-            body: Center(child: Text('No tasks available for chart')),
-          );
-        }
-        final categoryMap = summary.byCategory.map(
-          (key, value) => MapEntry(key, value.toDouble()),
-        );
-        final completionMap = {
-          'Completed': summary.completed.toDouble(),
-          'Incomplete': summary.remaining.toDouble(),
-        };
-        // Build the two charts side by side
-        final categoryChart = PieChart(
-          dataMap: categoryMap,
-          chartType: ChartType.ring,
-          chartRadius: MediaQuery.of(context).size.width / 2.5,
-          colorList: const [
-            Colors.blue,
-            Colors.orange,
-            Colors.purple,
-            Colors.green,
-            Colors.red,
-            Colors.cyan,
-            Colors.yellow,
-            Colors.brown,
-          ],
-          ringStrokeWidth: 32,
-          legendOptions: const LegendOptions(
-            legendPosition: LegendPosition.bottom,
-          ),
-          chartValuesOptions: const ChartValuesOptions(
-            showChartValuesInPercentage: true,
-            showChartValuesOutside: true,
-          ),
-        );
-
-        final completionChart = PieChart(
-          dataMap: completionMap,
-          chartType: ChartType.disc,
-          chartRadius: MediaQuery.of(context).size.width / 2.5,
-          colorList: const [Colors.green, Colors.grey],
-          legendOptions: const LegendOptions(
-            legendPosition: LegendPosition.bottom,
-          ),
-          chartValuesOptions: const ChartValuesOptions(
-            showChartValuesInPercentage: true,
-            showChartValuesOutside: true,
-          ),
-        );
-
-        // Use the integrated layout
+        final progress =
+            summary.total == 0 ? 0.0 : summary.completed / summary.total;
         return Scaffold(
-          appBar: AppBar(
-            title: const Text('Dashboard'),
-            centerTitle: true,
-            backgroundColor: const Color.fromARGB(255, 33, 122, 166),
-          ),
-          body: Padding(
-            padding: const EdgeInsets.all(16.0),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Expanded(child: categoryChart),
-                const SizedBox(width: 16),
-                Expanded(child: completionChart),
-              ],
+          appBar: AppBar(title: const Text('Overview')),
+          body: SafeArea(
+            top: false,
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 760),
+                child: ListView(
+                  padding: const EdgeInsets.all(16),
+                  children: [
+                    if (controller.status == TaskListStatus.loading)
+                      const Center(
+                        child: CircularProgressIndicator(
+                          semanticsLabel: 'Loading tasks',
+                        ),
+                      )
+                    else if (controller.status == TaskListStatus.failed)
+                      TaskNotice(
+                        icon: Icons.cloud_off_outlined,
+                        title: 'Could not load tasks.',
+                        description:
+                            'Reload the workspace to update your overview.',
+                        actionLabel: 'Try again',
+                        onAction: controller.refresh,
+                      )
+                    else if (summary.total == 0)
+                      const TaskNotice(
+                        icon: Icons.insights_outlined,
+                        title: 'No activity yet',
+                        description:
+                            'Add a task to see completion and category breakdowns.',
+                      )
+                    else ...[
+                      Card(
+                        child: Padding(
+                          padding: const EdgeInsets.all(20),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Completion',
+                                style: theme.textTheme.titleLarge,
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                '${summary.completed} of ${summary.total} tasks complete',
+                                style: theme.textTheme.titleMedium,
+                              ),
+                              const SizedBox(height: 12),
+                              LinearProgressIndicator(
+                                value: progress,
+                                minHeight: 8,
+                                semanticsLabel: 'Task completion',
+                                semanticsValue:
+                                    '${summary.completed} of ${summary.total}',
+                              ),
+                              const SizedBox(height: 8),
+                              Text('${summary.remaining} remaining'),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        child: Text(
+                          'By category',
+                          style: theme.textTheme.titleLarge,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      for (final entry in summary.byCategory.entries)
+                        Card(
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 12,
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  '${entry.key}: ${entry.value}',
+                                  style: theme.textTheme.titleMedium,
+                                ),
+                                const SizedBox(height: 8),
+                                ExcludeSemantics(
+                                  child: LinearProgressIndicator(
+                                    value: entry.value / summary.total,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                    ],
+                  ],
+                ),
+              ),
             ),
           ),
         );

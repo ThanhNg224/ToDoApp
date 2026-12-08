@@ -22,14 +22,20 @@ class TaskController extends ChangeNotifier {
   bool _disposed = false;
   int _requestEpoch = 0;
   String _query = '';
+  TaskFilter _filter = TaskFilter.all;
   bool _sortByPriority = false;
 
   TaskListStatus get status => _status;
   List<Task> get tasks => _tasks;
   String get query => _query;
+  TaskFilter get filter => _filter;
   bool get sortByPriority => _sortByPriority;
-  List<Task> get visibleTasks =>
-      selectTasks(_tasks, query: _query, sortByPriority: _sortByPriority);
+  List<Task> get visibleTasks => selectTasks(
+    _tasks,
+    query: _query,
+    sortByPriority: _sortByPriority,
+    filter: _filter,
+  );
   TaskSummary get summary => TaskSummary.fromTasks(_tasks);
   bool isPending(String id) => _pending.contains(id);
 
@@ -69,12 +75,27 @@ class TaskController extends ChangeNotifier {
     notifyListeners();
   }
 
+  void setFilter(TaskFilter filter) {
+    if (_filter == filter) return;
+    _filter = filter;
+    notifyListeners();
+  }
+
   void togglePrioritySort() {
     _sortByPriority = !_sortByPriority;
     notifyListeners();
   }
 
   Future<void> create(TaskDraft draft) => _repository.create(draft);
+
+  Future<void> updateDetails(Task task, TaskDraft draft) async {
+    if (!await _mutate(
+      task.id,
+      () => _repository.updateDetails(task.id, draft),
+    )) {
+      throw StateError('Task update was not confirmed.');
+    }
+  }
 
   Future<bool> setCompleted(Task task, bool completed) =>
       _mutate(task.id, () => _repository.setCompleted(task.id, completed));
