@@ -1,53 +1,41 @@
 import 'package:flutter/material.dart';
-import '../models/task.dart';
 import 'package:pie_chart/pie_chart.dart';
-import '../api/firebase_api.dart';
 
-class DashboardPage extends StatelessWidget {
-  DashboardPage({super.key});
+import 'task_controller.dart';
 
-  final FirestoreService _firestoreService = FirestoreService();
+class TaskDashboardPage extends StatelessWidget {
+  const TaskDashboardPage({super.key, required this.controller});
+
+  final TaskController controller;
 
   @override
   Widget build(BuildContext context) {
-    return StreamBuilder<List<Map<String, dynamic>>>(
-      stream: _firestoreService.getTasksStream(),
-      builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting) {
+    return ListenableBuilder(
+      listenable: controller,
+      builder: (context, _) {
+        if (controller.status == TaskListStatus.loading) {
           return const Scaffold(
             body: Center(child: CircularProgressIndicator()),
           );
         }
-        
-        if (!snapshot.hasData || snapshot.data!.isEmpty) {
+        if (controller.status == TaskListStatus.failed) {
           return const Scaffold(
-            body: Center(
-              child: Text('No tasks available for chart'),
-            ),
+            body: Center(child: Text('Could not load tasks.')),
           );
         }
-
-        // Convert docs to Task objects
-        final tasks = snapshot.data!
-            .map((docData) => Task.fromMap(docData))
-            .toList();
-
-        // Build data for Category Breakdown
-        final Map<String, double> categoryMap = {};
-        for (final task in tasks) {
-          categoryMap[task.category] = (categoryMap[task.category] ?? 0) + 1;
+        final summary = controller.summary;
+        if (summary.total == 0) {
+          return const Scaffold(
+            body: Center(child: Text('No tasks available for chart')),
+          );
         }
-
-        // Build data for Completion Breakdown
-        final int totalTasks = tasks.length;
-        final int completedTasks = tasks.where((t) => t.isCompleted).length;
-        final int incompleteTasks = totalTasks - completedTasks;
-
-        final Map<String, double> completionMap = {
-          'Completed': completedTasks.toDouble(),
-          'Incomplete': incompleteTasks.toDouble(),
+        final categoryMap = summary.byCategory.map(
+          (key, value) => MapEntry(key, value.toDouble()),
+        );
+        final completionMap = {
+          'Completed': summary.completed.toDouble(),
+          'Incomplete': summary.remaining.toDouble(),
         };
-
         // Build the two charts side by side
         final categoryChart = PieChart(
           dataMap: categoryMap,

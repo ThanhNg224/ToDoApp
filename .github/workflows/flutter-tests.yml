@@ -12,6 +12,7 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
@@ -20,4 +21,24 @@ jobs:
           channel: stable
       - run: flutter --version
       - run: flutter pub get --enforce-lockfile
+      - run: flutter analyze
       - run: flutter test
+
+  android-debug:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          flutter-version: '3.29.0'
+          channel: stable
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platforms;android-35 ndk;28.0.12916984'
+      - run: flutter pub get --enforce-lockfile
+      - run: flutter build apk --debug --no-pub

@@ -5,13 +5,13 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 class NotificationService {
   // Singleton instance
   static final NotificationService instance = NotificationService._internal();
-  
+
   // Factory constructor to return the singleton instance
   factory NotificationService() => instance;
-  
+
   // Private constructor for singleton
   NotificationService._internal();
-  
+
   static final FlutterLocalNotificationsPlugin _plugin =
       FlutterLocalNotificationsPlugin();
 
@@ -55,7 +55,8 @@ class NotificationService {
     const AndroidInitializationSettings androidSettings =
         AndroidInitializationSettings('@mipmap/ic_launcher');
 
-    const DarwinInitializationSettings iosSettings = DarwinInitializationSettings();
+    const DarwinInitializationSettings iosSettings =
+        DarwinInitializationSettings();
 
     const InitializationSettings initSettings = InitializationSettings(
       android: androidSettings,
@@ -74,7 +75,8 @@ class NotificationService {
 
       await _plugin
           .resolvePlatformSpecificImplementation<
-              AndroidFlutterLocalNotificationsPlugin>()
+            AndroidFlutterLocalNotificationsPlugin
+          >()
           ?.createNotificationChannel(channel);
     }
   }
@@ -83,17 +85,18 @@ class NotificationService {
     required String title,
     required String body,
   }) async {
-    const AndroidNotificationDetails androidDetails = AndroidNotificationDetails(
-      channelId,
-      channelName,
-      channelDescription: channelDescription,
-      importance: Importance.max,    // For Android 8.0+ (channel-based)
-      priority: Priority.high,       // For Android < 8.0
-      playSound: true,
-      channelShowBadge: true,
-      enableVibration: true,
-      ticker: 'ticker',
-    );
+    const AndroidNotificationDetails androidDetails =
+        AndroidNotificationDetails(
+          channelId,
+          channelName,
+          channelDescription: channelDescription,
+          importance: Importance.max, // For Android 8.0+ (channel-based)
+          priority: Priority.high, // For Android < 8.0
+          playSound: true,
+          channelShowBadge: true,
+          enableVibration: true,
+          ticker: 'ticker',
+        );
 
     const NotificationDetails notificationDetails = NotificationDetails(
       android: androidDetails,
@@ -101,9 +104,9 @@ class NotificationService {
     );
 
     await _plugin.show(
-      0,      // notification id
-      title,  // notification title
-      body,   // notification body
+      0, // notification id
+      title, // notification title
+      body, // notification body
       notificationDetails,
     );
   }

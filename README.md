@@ -17,7 +17,7 @@ flutter pub get --enforce-lockfile
 flutter test
 ```
 
-The tests cover task decoding, including missing or mismatched Firestore values, without contacting Firebase.
+The offline tests exercise draft retry, the task list and dashboard with one injected feed, task document mapping, and feature boundaries.
 
 To run the app, configure your own disposable Firebase test project for the Android and/or iOS app, regenerate the local Firebase configuration, and provision Cloud Firestore with rules suitable for that test project. See [Firebase setup for Flutter](https://firebase.google.com/docs/flutter/setup).
 
@@ -25,16 +25,17 @@ To run the app, configure your own disposable Firebase test project for the Andr
 flutter run
 ```
 
-Use test data only. Android/iOS build and live Firestore or push delivery are separate checks from the [Flutter test workflow](.github/workflows/flutter-tests.yml).
+Use test data only. The [CI workflow](.github/workflows/flutter-tests.yml) checks the locked dependencies, Flutter analysis and offline tests, plus an Android debug build. It does not exercise iOS, install the app on a device, or contact Firestore or messaging services.
 
 ## Repository map
 
 | Location | What to find |
 | --- | --- |
-| [Pages](lib/pages/) | Task list, dashboard, settings, and tab navigation |
-| [Task model](lib/models/task.dart) | Mapping between task fields and Firestore data |
-| [Firebase/API layer](lib/api/) and [services](lib/services/) | Cloud data access and notification setup |
-| [Tests](test/) | Firebase-independent task model coverage |
+| [App](lib/app/) | Firebase composition and stable task, dashboard, and settings tabs |
+| [Task domain](lib/features/tasks/domain/) | Typed entries, creation drafts, queries, summaries, and repository interface |
+| [Task data](lib/features/tasks/data/) | Firestore adapter and document mapping; only this layer knows the task collection schema |
+| [Task presentation](lib/features/tasks/presentation/) | One task controller and the screens listening to it |
+| [Tests](test/) | Offline domain, screen, and architecture checks |
 
 ## Screenshots
 
