@@ -18,6 +18,7 @@ class TaskListPage extends StatefulWidget {
 class _TaskListPageState extends State<TaskListPage> {
   late final _search = TextEditingController(text: widget.controller.query);
   TaskController get _tasks => widget.controller;
+  bool _editorOpen = false;
 
   @override
   void dispose() {
@@ -31,19 +32,25 @@ class _TaskListPageState extends State<TaskListPage> {
   }
 
   Future<void> _openEditor([Task? task]) async {
-    FocusScope.of(context).unfocus();
-    await Navigator.of(context).push<void>(
-      MaterialPageRoute(
-        builder:
-            (_) => TaskEditorPage(
-              task: task,
-              onSubmit:
-                  task == null
-                      ? _tasks.create
-                      : (draft) => _tasks.updateDetails(task, draft),
-            ),
-      ),
-    );
+    if (_editorOpen) return;
+    _editorOpen = true;
+    try {
+      FocusScope.of(context).unfocus();
+      await Navigator.of(context).push<void>(
+        MaterialPageRoute(
+          builder:
+              (_) => TaskEditorPage(
+                task: task,
+                onSubmit:
+                    task == null
+                        ? _tasks.create
+                        : (draft) => _tasks.updateDetails(task, draft),
+              ),
+        ),
+      );
+    } finally {
+      _editorOpen = false;
+    }
   }
 
   Future<void> _setCompleted(Task task, bool value) async {
@@ -75,8 +82,9 @@ class _TaskListPageState extends State<TaskListPage> {
           ),
     );
     if (confirmed != true || !mounted || _tasks.isPending(task.id)) return;
-    if (!await _tasks.delete(task) && mounted)
+    if (!await _tasks.delete(task) && mounted) {
       _showError('Could not delete the task.');
+    }
   }
 
   void _showError(String text) {
