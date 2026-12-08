@@ -34,8 +34,9 @@ class TaskEntryDialogState extends State<TaskEntryDialog> {
         ),
       );
       if (!mounted) return;
-      if (ModalRoute.of(context)?.isCurrent == true)
+      if (ModalRoute.of(context)?.isCurrent == true) {
         Navigator.of(context).pop();
+      }
     } catch (_) {
       if (!mounted) return;
       setState(() {

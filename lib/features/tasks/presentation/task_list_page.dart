@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import '../domain/task.dart';
 import 'task_controller.dart';
 import 'widgets/task_entry_dialog.dart';
 
